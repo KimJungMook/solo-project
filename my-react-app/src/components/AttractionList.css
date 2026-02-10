@@ -1,0 +1,124 @@
+.attraction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-height: 600px;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+.attraction-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.attraction-list::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.attraction-list::-webkit-scrollbar-thumb {
+  background: #667eea;
+  border-radius: 10px;
+}
+
+.attraction-list::-webkit-scrollbar-thumb:hover {
+  background: #764ba2;
+}
+
+.attraction-card {
+  position: relative;
+  background: white;
+  border: 2px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 1.25rem;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.attraction-card:hover {
+  border-color: #667eea;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+  transform: translateY(-2px);
+}
+
+.attraction-card.in-route {
+  border-color: #667eea;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf4 100%);
+}
+
+.route-badge {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.9rem;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+  z-index: 1;
+}
+
+.attraction-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.attraction-name {
+  font-size: 1.2rem;
+  color: #333;
+  margin: 0;
+}
+
+.attraction-meta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.attraction-category {
+  padding: 0.3rem 0.8rem;
+  background: rgba(102, 126, 234, 0.1);
+  color: #667eea;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.attraction-rating {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.star {
+  font-size: 1rem;
+}
+
+.attraction-coords {
+  color: #999;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .attraction-list {
+    max-height: 400px;
+  }
+
+  .attraction-card {
+    padding: 1rem;
+  }
+
+  .attraction-name {
+    font-size: 1.1rem;
+  }
+}
