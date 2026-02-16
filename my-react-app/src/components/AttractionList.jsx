@@ -1,6 +1,6 @@
 import './AttractionList.css'
 
-function AttractionList({ attractions, optimizedRoute }) {
+function AttractionList({ attractions, optimizedRoute, onAttractionSelect }) {
   const getRouteOrder = (attractionId) => {
     const index = optimizedRoute.findIndex(a => a.id === attractionId)
     return index !== -1 ? index + 1 : null
@@ -14,6 +14,7 @@ function AttractionList({ attractions, optimizedRoute }) {
           <div
             key={attraction.id}
             className={`attraction-card ${routeOrder ? 'in-route' : ''}`}
+            onClick={() => onAttractionSelect(attraction)} // New onClick handler
           >
             {routeOrder && (
               <div className="route-badge">{routeOrder}</div>

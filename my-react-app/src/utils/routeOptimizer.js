@@ -28,10 +28,17 @@ class RouteOptimizer {
     const route = []
     const unvisited = [...attractions]
 
-    // 첫 번째 장소를 시작점으로 선택 (평점이 높은 곳 우선)
-    let current = unvisited.reduce((best, current) =>
-      current.rating > best.rating ? current : best
-    )
+    // 시작점 선택: 평점이 있는 명소 중 가장 높은 평점을 가진 명소 또는 첫번째 명소
+    let ratedAttractions = unvisited.filter(a => a.rating);
+    let current;
+
+    if (ratedAttractions.length > 0) {
+      current = ratedAttractions.reduce((best, current) =>
+        current.rating > best.rating ? current : best
+      );
+    } else {
+      current = unvisited[0];
+    }
 
     route.push(current)
     unvisited.splice(unvisited.indexOf(current), 1)

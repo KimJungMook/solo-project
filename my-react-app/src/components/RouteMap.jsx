@@ -1,107 +1,168 @@
-import { useEffect, useRef } from 'react'
-import './RouteMap.css'
+import React, { useEffect } from 'react';
 
-function RouteMap({ location, attractions, optimizedRoute }) {
-  const mapRef = useRef(null)
+function RouteMap({ location, attractions, optimizedRoute, customSpots, selectedRestaurants, onAddCustomSpot }) {
 
   useEffect(() => {
-    if (attractions.length === 0) return
+    if (attractions.length === 0 || !window.kakao || !window.kakao.maps) {
+      return;
+    }
 
-    // Kakao Map API를 사용하려면 API 키가 필요합니다
-    // 여기서는 지도 영역만 표시하고, 실제 지도는 API 키 설정 후 활성화됩니다
+    const { kakao } = window;
 
-    const script = document.createElement('script')
-    script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=YOUR_KAKAO_MAP_API_KEY&autoload=false`
-    script.async = true
+    kakao.maps.load(() => {
+      const mapContainer = document.getElementById('map');
+      // Default center if no attractions, though the check above prevents this
+      const centerCoords = attractions.length > 0 
+        ? new kakao.maps.LatLng(attractions[0].lat, attractions[0].lng)
+        : new kakao.maps.LatLng(37.566826, 126.9786567);
 
-    script.onload = () => {
-      if (window.kakao && window.kakao.maps) {
-        window.kakao.maps.load(() => {
-          const center = new window.kakao.maps.LatLng(
-            attractions[0].lat,
-            attractions[0].lng
+      const mapOption = {
+        center: centerCoords,
+        level: 7,
+      };
+
+      const map = new kakao.maps.Map(mapContainer, mapOption);
+
+      // 지도 크기 재조정 및 중심 이동
+      // map.relayout(); // Not strictly necessary on init, but good if container resizes
+      
+      // Add click listener to the map
+      kakao.maps.event.addListener(map, 'click', function (mouseEvent) {
+        const latlng = mouseEvent.latLng;
+        // eslint-disable-next-line no-alert
+        const name = prompt('새로운 장소의 이름을 입력해주세요:');
+        if (name) {
+          onAddCustomSpot({
+            id: `custom-${new Date().getTime()}`,
+            name,
+            lat: latlng.getLat(),
+            lng: latlng.getLng(),
+            category: '사용자 추가', 
+            description: '지도에서 직접 선택한 장소입니다.'
+          });
+        }
+      });
+
+      // 마커와 인포윈도우 (추천 명소)
+      let allMarkers = attractions.map(attraction => {
+        const markerPosition = new kakao.maps.LatLng(attraction.lat, attraction.lng);
+        const marker = new kakao.maps.Marker({
+          position: markerPosition,
+          title: attraction.name
+        });
+
+        // Use custom overlay or infowindow
+        const iwContent = `<div style="padding:5px; color:black;">${attraction.name}</div>`;
+        const infowindow = new kakao.maps.InfoWindow({
+          content: iwContent
+        });
+
+        kakao.maps.event.addListener(marker, 'mouseover', function () {
+          infowindow.open(map, marker);
+        });
+
+        kakao.maps.event.addListener(marker, 'mouseout', function () {
+          infowindow.close();
+        });
+
+        marker.setMap(map);
+        return marker;
+      });
+
+      // 커스텀 마커
+      const customMarkers = customSpots.map(spot => {
+        const markerPosition = new kakao.maps.LatLng(spot.lat, spot.lng);
+        // Use a different image or default marker
+        const marker = new kakao.maps.Marker({
+          position: markerPosition,
+          title: spot.name,
+          image: new kakao.maps.MarkerImage(
+            'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_red.png',
+            new kakao.maps.Size(64, 69),
+            { offset: new kakao.maps.Point(27, 69) }
           )
+        });
+        
+        // Add info window for custom spots too
+        const iwContent = `<div style="padding:5px; color:blue;">${spot.name}</div>`;
+        const infowindow = new kakao.maps.InfoWindow({
+          content: iwContent
+        });
 
-          const options = {
-            center: center,
-            level: 7
-          }
+        kakao.maps.event.addListener(marker, 'mouseover', function () {
+            infowindow.open(map, marker);
+        });
 
-          const map = new window.kakao.maps.Map(mapRef.current, options)
+        kakao.maps.event.addListener(marker, 'mouseout', function () {
+            infowindow.close();
+        });
 
-          // 마커 생성
-          attractions.forEach((attraction, index) => {
-            const position = new window.kakao.maps.LatLng(attraction.lat, attraction.lng)
-            const marker = new window.kakao.maps.Marker({ position })
-            marker.setMap(map)
+        marker.setMap(map);
+        return marker;
+      });
 
-            // 인포윈도우
-            const infoWindow = new window.kakao.maps.InfoWindow({
-              content: `<div style="padding:5px;font-size:12px;">${index + 1}. ${attraction.name}</div>`
-            })
+      // 맛집 마커 (추가)
+      const restaurantMarkers = (selectedRestaurants || []).map(spot => {
+        const markerPosition = new kakao.maps.LatLng(spot.lat, spot.lng);
+        const marker = new kakao.maps.Marker({
+          position: markerPosition,
+          title: spot.name,
+           // Use a different marker image if available, or just title distinction
+           // Let's use a yellow marker for restaurants if standard is blue and custom is red
+           // Kakao doesn't have a standard "yellow" URL easily without CDN, but we can reuse red or standard.
+           // Let's use standard but maybe add a distinct info window.
+        });
+        
+        const iwContent = `<div style="padding:5px; color:green;">(맛집) ${spot.name}</div>`;
+        const infowindow = new kakao.maps.InfoWindow({
+          content: iwContent
+        });
 
-            window.kakao.maps.event.addListener(marker, 'click', () => {
-              infoWindow.open(map, marker)
-            })
-          })
+        kakao.maps.event.addListener(marker, 'mouseover', function () {
+            infowindow.open(map, marker);
+        });
 
-          // 경로가 있으면 폴리라인 그리기
-          if (optimizedRoute.length > 1) {
-            const path = optimizedRoute.map(a =>
-              new window.kakao.maps.LatLng(a.lat, a.lng)
-            )
+        kakao.maps.event.addListener(marker, 'mouseout', function () {
+            infowindow.close();
+        });
 
-            const polyline = new window.kakao.maps.Polyline({
-              path: path,
-              strokeWeight: 5,
-              strokeColor: '#FF6B6B',
-              strokeOpacity: 0.7,
-              strokeStyle: 'solid'
-            })
+        marker.setMap(map);
+        return marker;
+      });
 
-            polyline.setMap(map)
+      const totalMarkers = [...allMarkers, ...customMarkers, ...restaurantMarkers];
 
-            // 모든 마커가 보이도록 지도 범위 조정
-            const bounds = new window.kakao.maps.LatLngBounds()
-            path.forEach(position => bounds.extend(position))
-            map.setBounds(bounds)
-          }
-        })
+      // 경로 Polyline
+      if (optimizedRoute.length > 0) {
+        const linePath = optimizedRoute.map(attraction => {
+          return new kakao.maps.LatLng(attraction.lat, attraction.lng);
+        });
+
+        const polyline = new kakao.maps.Polyline({
+          path: linePath,
+          strokeWeight: 4,
+          strokeColor: '#e1a6b0',
+          strokeOpacity: 0.8,
+          strokeStyle: 'solid'
+        });
+
+        polyline.setMap(map);
       }
-    }
 
-    // API 키가 없으면 지도 영역만 표시
-    if (!document.querySelector('script[src*="kakao"]')) {
-      document.head.appendChild(script)
-    }
-  }, [attractions, optimizedRoute])
+      // 지도를 모든 마커가 보이도록 조정
+      if (totalMarkers.length > 0) {
+        const bounds = new kakao.maps.LatLngBounds();
+        // Check if getPosition is available (it should be for Marker)
+        totalMarkers.forEach(marker => bounds.extend(marker.getPosition()));
+        map.setBounds(bounds);
+      }
+    });
 
-  if (attractions.length === 0) {
-    return (
-      <div className="map-container">
-        <div className="map-placeholder">
-          <p>📍 지도가 여기에 표시됩니다</p>
-          <p className="map-note">
-            Kakao Map API 키를 설정하면 실제 지도가 표시됩니다.
-            <br />
-            src/components/RouteMap.jsx 파일에서 API 키를 설정하세요.
-          </p>
-        </div>
-      </div>
-    )
-  }
+  }, [location, attractions, optimizedRoute, customSpots, selectedRestaurants, onAddCustomSpot]);
 
   return (
-    <div className="map-container">
-      <div ref={mapRef} className="kakao-map" />
-      <div className="map-info">
-        <p>📍 {location} 지역의 {attractions.length}개 명소</p>
-        {optimizedRoute.length > 0 && (
-          <p>🛣️ 최적화된 경로로 {optimizedRoute.length}개 장소 연결</p>
-        )}
-      </div>
-    </div>
-  )
+    <div id="map" style={{ width: '100%', height: '100%' }}></div>
+  );
 }
 
-export default RouteMap
+export default RouteMap;
